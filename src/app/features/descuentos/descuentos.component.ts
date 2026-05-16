@@ -13,15 +13,17 @@ import { TagModule } from 'primeng/tag';
 import { ToolbarModule } from 'primeng/toolbar';
 
 import { Descuento, DescuentoPayload } from '../../core/models/descuento.model';
+import { Categoria } from '../../core/models/categoria.model';
 import { Etiqueta } from '../../core/models/etiqueta.model';
 import { Marca } from '../../core/models/marca.model';
 import { Producto } from '../../core/models/producto.model';
+import { CategoriaService } from '../../core/services/categoria.service';
 import { DescuentoService } from '../../core/services/descuento.service';
 import { EtiquetaService } from '../../core/services/etiqueta.service';
 import { MarcaService } from '../../core/services/marca.service';
 import { ProductoService } from '../../core/services/producto.service';
 
-type DestinoTipo = 'producto' | 'marca' | 'etiqueta';
+type DestinoTipo = 'producto' | 'marca' | 'etiqueta' | 'categoria';
 
 @Component({
   selector: 'app-descuentos',
@@ -202,6 +204,7 @@ export class DescuentosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly descuentoService = inject(DescuentoService);
   private readonly productoService = inject(ProductoService);
+  private readonly categoriaService = inject(CategoriaService);
   private readonly marcaService = inject(MarcaService);
   private readonly etiquetaService = inject(EtiquetaService);
   private readonly messageService = inject(MessageService);
@@ -209,6 +212,7 @@ export class DescuentosComponent implements OnInit {
 
   protected readonly descuentos = signal<Descuento[]>([]);
   protected readonly productos = signal<Producto[]>([]);
+  protected readonly categorias = signal<Categoria[]>([]);
   protected readonly marcas = signal<Marca[]>([]);
   protected readonly etiquetas = signal<Etiqueta[]>([]);
   protected readonly loading = signal(true);
@@ -219,6 +223,7 @@ export class DescuentosComponent implements OnInit {
     { label: 'Producto', value: 'producto' },
     { label: 'Marca', value: 'marca' },
     { label: 'Etiqueta', value: 'etiqueta' },
+    { label: 'Categoría', value: 'categoria' },
   ] satisfies Array<{ label: string; value: DestinoTipo }>;
   protected readonly descuentoForm = this.fb.group({
     nombre: this.fb.nonNullable.control('', Validators.required),
@@ -247,8 +252,14 @@ export class DescuentosComponent implements OnInit {
   }
 
   protected openEditDialog(descuento: Descuento): void {
-    const tipo: DestinoTipo = descuento.producto_id ? 'producto' : descuento.marca_id ? 'marca' : 'etiqueta';
-    const destino_id = descuento.producto_id ?? descuento.marca_id ?? descuento.etiqueta_id ?? null;
+    const tipo: DestinoTipo = descuento.producto_id
+      ? 'producto'
+      : descuento.marca_id
+        ? 'marca'
+        : descuento.etiqueta_id
+          ? 'etiqueta'
+          : 'categoria';
+    const destino_id = descuento.producto_id ?? descuento.marca_id ?? descuento.etiqueta_id ?? descuento.categoria_id ?? null;
 
     this.editingDescuentoId.set(descuento.id);
     this.descuentoForm.reset({
@@ -307,6 +318,7 @@ export class DescuentosComponent implements OnInit {
       producto_id: value.tipo === 'producto' ? value.destino_id ?? undefined : undefined,
       marca_id: value.tipo === 'marca' ? value.destino_id ?? undefined : undefined,
       etiqueta_id: value.tipo === 'etiqueta' ? value.destino_id ?? undefined : undefined,
+      categoria_id: value.tipo === 'categoria' ? value.destino_id ?? undefined : undefined,
     };
 
     this.saving.set(true);
@@ -379,6 +391,10 @@ export class DescuentosComponent implements OnInit {
       return this.etiquetas();
     }
 
+    if (tipo === 'categoria') {
+      return this.categorias();
+    }
+
     return this.productos();
   }
 
@@ -389,6 +405,10 @@ export class DescuentosComponent implements OnInit {
 
     if (descuento.marca_id !== null) {
       return `Marca: ${descuento.marca_nombre ?? '-'}`;
+    }
+
+    if (descuento.categoria_id !== null) {
+      return `Categoría: ${descuento.categoria_nombre ?? '-'}`;
     }
 
     return `Etiqueta: ${descuento.etiqueta_nombre ?? '-'}`;
@@ -447,20 +467,23 @@ export class DescuentosComponent implements OnInit {
     forkJoin({
       descuentos: this.descuentoService.getAll(),
       productos: this.productoService.getAll(),
+      categorias: this.categoriaService.getAll(),
       marcas: this.marcaService.getAll(),
       etiquetas: this.etiquetaService.getAll(),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ descuentos, productos, marcas, etiquetas }) => {
+        next: ({ descuentos, productos, categorias, marcas, etiquetas }) => {
           this.descuentos.set(descuentos);
           this.productos.set(productos);
+          this.categorias.set(categorias);
           this.marcas.set(marcas);
           this.etiquetas.set(etiquetas);
         },
         error: () => {
           this.descuentos.set([]);
           this.productos.set([]);
+          this.categorias.set([]);
           this.marcas.set([]);
           this.etiquetas.set([]);
           this.messageService.add({

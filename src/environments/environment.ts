@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  apiUrl: 'https://seguridad.personal.com.py/ehadm',
+  apiUrl: 'http://localhost:8000',
 };

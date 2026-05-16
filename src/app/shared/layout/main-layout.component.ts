@@ -143,6 +143,7 @@ export class MainLayoutComponent {
   protected readonly navigationItems: NavigationItem[] = [
     { label: 'Productos', route: '/productos', icon: 'pi pi-box' },
     { label: 'Marcas', route: '/marcas', icon: 'pi pi-tags' },
+    { label: 'Categorías', route: '/categorias', icon: 'pi pi-sitemap' },
     { label: 'Etiquetas', route: '/etiquetas', icon: 'pi pi-tag' },
     { label: 'Descuentos', route: '/descuentos', icon: 'pi pi-percentage' },
     { label: 'Banners', route: '/banners', icon: 'pi pi-images' },

@@ -25,6 +25,7 @@ export class ProductoService {
     if (filtros.descripcion?.trim()) params = params.set('descripcion', filtros.descripcion.trim());
     if (filtros.precio_min != null)  params = params.set('precio_min',  String(filtros.precio_min));
     if (filtros.precio_max != null)  params = params.set('precio_max',  String(filtros.precio_max));
+    if (filtros.categoria_id != null) params = params.set('categoria_id', String(filtros.categoria_id));
     if (filtros.marca_id   != null)  params = params.set('marca_id',    String(filtros.marca_id));
     (filtros.etiquetas ?? []).forEach((id) => { params = params.append('etiquetas[]', String(id)); });
 
@@ -85,6 +86,10 @@ export class ProductoService {
 
     if (payload.precio !== undefined) {
       formData.append('precio', String(payload.precio));
+    }
+
+    if (payload.categoria_id !== undefined) {
+      formData.append('categoria_id', String(payload.categoria_id));
     }
 
     if (payload.marca_id !== undefined) {

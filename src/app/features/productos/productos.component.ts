@@ -12,12 +12,15 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
+import { TooltipModule } from 'primeng/tooltip';
 import { ToolbarModule } from 'primeng/toolbar';
 
 import { environment } from '../../../environments/environment';
+import { Categoria } from '../../core/models/categoria.model';
 import { Etiqueta } from '../../core/models/etiqueta.model';
 import { Marca } from '../../core/models/marca.model';
 import { Producto, ProductoImagen, ProductoPayload } from '../../core/models/producto.model';
+import { CategoriaService } from '../../core/services/categoria.service';
 import { EtiquetaService } from '../../core/services/etiqueta.service';
 import { MarcaService } from '../../core/services/marca.service';
 import { ProductoService } from '../../core/services/producto.service';
@@ -38,6 +41,7 @@ import { ProductoService } from '../../core/services/producto.service';
     SelectModule,
     MultiSelectModule,
     TagModule,
+    TooltipModule,
   ],
   template: `
     <section class="surface-section border-round p-4 shadow-1">
@@ -52,13 +56,13 @@ import { ProductoService } from '../../core/services/producto.service';
 
       <div class="border-round border-1 border-200 surface-ground p-3 mb-3">
         <form [formGroup]="filterForm" (ngSubmit)="buscar()" class="grid align-items-end m-0">
-          <div class="col-12 md:col-3">
+          <div class="col-12 md:col-9">
             <div class="flex flex-column gap-1">
               <label class="text-sm text-600 font-medium">Nombre</label>
               <input pInputText formControlName="nombre" placeholder="Buscar por nombre..." />
             </div>
           </div>
-          <div class="col-12 md:col-2">
+          <div class="col-12 md:col-3">
             <div class="flex flex-column gap-1">
               <label class="text-sm text-600 font-medium">Código</label>
               <input pInputText formControlName="codigo" placeholder="Ej: 00123" />
@@ -70,32 +74,17 @@ import { ProductoService } from '../../core/services/producto.service';
               <input pInputText formControlName="descripcion" placeholder="Buscar en descripción..." />
             </div>
           </div>
-          <div class="col-12 md:col-2">
+          <div class="col-12 md:col-3">
             <div class="flex flex-column gap-1">
-              <label class="text-sm text-600 font-medium">Precio mín.</label>
-              <p-inputNumber
-                formControlName="precio_min"
-                mode="decimal"
-                locale="es-PY"
-                [useGrouping]="true"
-                [min]="0"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="0"
-              ></p-inputNumber>
-            </div>
-          </div>
-          <div class="col-12 md:col-2">
-            <div class="flex flex-column gap-1">
-              <label class="text-sm text-600 font-medium">Precio máx.</label>
-              <p-inputNumber
-                formControlName="precio_max"
-                mode="decimal"
-                locale="es-PY"
-                [useGrouping]="true"
-                [min]="0"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="0"
-              ></p-inputNumber>
+              <label class="text-sm text-600 font-medium">Categoría</label>
+              <p-select
+                formControlName="categoria_id"
+                [options]="categoriaFilterOptions()"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Todas las categorías"
+                appendTo="body"
+              ></p-select>
             </div>
           </div>
           <div class="col-12 md:col-3">
@@ -112,7 +101,7 @@ import { ProductoService } from '../../core/services/producto.service';
               ></p-select>
             </div>
           </div>
-          <div class="col-12 md:col-5">
+          <div class="col-12 md:col-3">
             <div class="flex flex-column gap-1">
               <label class="text-sm text-600 font-medium">Etiquetas</label>
               <p-multiselect
@@ -126,8 +115,8 @@ import { ProductoService } from '../../core/services/producto.service';
               ></p-multiselect>
             </div>
           </div>
-          <div class="col-12 md:col-4 flex align-items-end justify-content-end gap-2">
-            <button pButton type="button" label="Limpiar" icon="pi pi-times" severity="secondary" [text]="true" (click)="limpiarFiltros()"></button>
+          <div class="col-12 flex align-items-end justify-content-end gap-2">
+            <button pButton type="button" label="Limpiar" icon="pi pi-filter-slash" severity="secondary" [text]="true" (click)="limpiarFiltros()"></button>
             <button pButton type="submit" label="Buscar" icon="pi pi-search"></button>
           </div>
         </form>
@@ -137,7 +126,7 @@ import { ProductoService } from '../../core/services/producto.service';
         #dt
         [value]="productos()"
         [loading]="loading()"
-        [tableStyle]="{ 'min-width': '70rem' }"
+        [tableStyle]="{ 'min-width': '108rem' }"
         [scrollable]="true"
         [lazy]="true"
         [paginator]="true"
@@ -148,17 +137,42 @@ import { ProductoService } from '../../core/services/producto.service';
       >
         <ng-template pTemplate="header">
           <tr>
-            <th class="w-20rem">Producto</th>
-            <th class="w-20rem">Descripción</th>
-            <th class="w-10rem">Precio</th>
-            <th class="w-10rem">Marca</th>
-            <th class="w-14rem">Etiquetas</th>
-            <th class="w-10rem">Acciones</th>
+            <th style="width: 10rem;">Acciones</th>
+            <th style="width: 24rem;">Producto</th>
+            <th style="width: 24rem;">Descripción</th>
+            <th style="width: 14rem;">Precio</th>
+            <th style="width: 12rem;">Categoría</th>
+            <th style="width: 10rem;">Marca</th>
+            <th style="width: 14rem;">Etiquetas</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-producto>
           <tr>
-            <td class="w-20rem">
+            <td style="width: 10rem;">
+              <div class="flex gap-2">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [text]="true"
+                  pTooltip="Editar producto"
+                  tooltipPosition="top"
+                  (click)="openEditDialog(producto)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  pTooltip="Eliminar producto"
+                  tooltipPosition="top"
+                  (click)="confirmDelete(producto)"
+                ></button>
+              </div>
+            </td>
+            <td style="width: 24rem;">
               <div class="flex align-items-center gap-4">
                 @if (producto.imagenes?.length) {
                   <img [src]="imagenUrl(producto.imagenes[0].imagen)" alt="" class="tabla-foto" />
@@ -173,8 +187,8 @@ import { ProductoService } from '../../core/services/producto.service';
                 </div>
               </div>
             </td>
-            <td class="w-20rem"><span class="desc-clamp">{{ producto.descripcion || 'Sin descripción' }}</span></td>
-            <td class="w-10rem">
+            <td style="width: 24rem;"><span class="desc-clamp">{{ producto.descripcion || 'Sin descripción' }}</span></td>
+            <td style="width: 14rem;">
               @if (producto.descuento > 0) {
                 <span class="font-semibold text-green-500">{{ precioLabel(producto.precio_final) }}</span>
                 <div class="flex align-items-center gap-2">
@@ -185,8 +199,9 @@ import { ProductoService } from '../../core/services/producto.service';
                 <span class="font-semibold">{{ precioLabel(producto.precio) }}</span>
               }
             </td>
-            <td class="w-10rem">{{ producto.marca_nombre }}</td>
-            <td class="w-14rem">
+            <td style="width: 12rem;">{{ producto.categoria_nombre }}</td>
+            <td style="width: 10rem;">{{ producto.marca_nombre }}</td>
+            <td style="width: 14rem;">
               @if (producto.etiquetas.length) {
                 <div class="flex flex-wrap gap-2">
                   @for (etiqueta of producto.etiquetas; track etiqueta.id) {
@@ -197,17 +212,12 @@ import { ProductoService } from '../../core/services/producto.service';
                 <span class="text-400">Sin etiquetas</span>
               }
             </td>
-            <td class="w-10rem">
-              <div class="flex gap-2">
-                <button pButton type="button" icon="pi pi-pencil" severity="secondary" [text]="true" (click)="openEditDialog(producto)"></button>
-                <button pButton type="button" icon="pi pi-trash" severity="danger" [text]="true" (click)="confirmDelete(producto)"></button>
-              </div>
-            </td>
+           
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="6" class="text-center py-5 text-600">No hay productos que coincidan con los filtros.</td>
+            <td colspan="7" class="text-center py-5 text-600">No hay productos que coincidan con los filtros.</td>
           </tr>
         </ng-template>
       </p-table>
@@ -263,6 +273,24 @@ import { ProductoService } from '../../core/services/producto.service';
             <div class="flex flex-column gap-2">
               <label for="descripcionProducto" class="font-medium">Descripción</label>
               <textarea id="descripcionProducto" pTextarea formControlName="descripcion" rows="4" class="descripcion-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="col-12 md:col-6">
+            <div class="flex flex-column gap-2">
+              <label for="categoriaProducto" class="font-medium">Categoría</label>
+              <p-select
+                inputId="categoriaProducto"
+                [options]="categorias()"
+                formControlName="categoria_id"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Seleccioná una categoría"
+                appendTo="body"
+              ></p-select>
+              @if (showFieldError('categoria_id')) {
+                <small class="text-red-500">Seleccioná una categoría.</small>
+              }
             </div>
           </div>
 
@@ -457,6 +485,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
 
   private readonly fb = inject(FormBuilder);
   private readonly productoService = inject(ProductoService);
+  private readonly categoriaService = inject(CategoriaService);
   private readonly marcaService = inject(MarcaService);
   private readonly etiquetaService = inject(EtiquetaService);
   private readonly messageService = inject(MessageService);
@@ -468,6 +497,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
   });
 
   protected readonly productos = signal<Producto[]>([]);
+  protected readonly categorias = signal<Categoria[]>([]);
   protected readonly marcas = signal<Marca[]>([]);
   protected readonly etiquetas = signal<Etiqueta[]>([]);
   protected readonly loading = signal(true);
@@ -484,8 +514,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
     nombre:      [''],
     codigo:      [''],
     descripcion: [''],
-    precio_min:  [null as number | null],
-    precio_max:  [null as number | null],
+    categoria_id:[null as number | null],
     marca_id:    [null as number | null],
     etiquetas:   [[] as number[]],
   });
@@ -495,16 +524,24 @@ export class ProductosComponent implements OnInit, OnDestroy {
     codigo:      this.fb.nonNullable.control(''),
     descripcion: this.fb.nonNullable.control(''),
     precio:      this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+    categoria_id:this.fb.control<number | null>(null, Validators.required),
     marca_id:    this.fb.control<number | null>(null, Validators.required),
     etiquetas:   this.fb.nonNullable.control<number[]>([]),
   });
 
+  protected readonly categoriaFilterOptions = signal<Array<{ id: number | null; nombre: string }>>([
+    { id: null, nombre: 'Todas las categorías' },
+  ]);
+
   ngOnInit(): void {
     forkJoin({
+      categorias: this.categoriaService.getAll(),
       marcas:    this.marcaService.getAll(),
       etiquetas: this.etiquetaService.getAll(),
     }).subscribe({
-      next: ({ marcas, etiquetas }) => {
+      next: ({ categorias, marcas, etiquetas }) => {
+        this.categorias.set(categorias);
+        this.categoriaFilterOptions.set([{ id: null, nombre: 'Todas las categorías' }, ...categorias]);
         this.marcas.set(marcas);
         this.etiquetas.set(etiquetas);
       },
@@ -536,14 +573,21 @@ export class ProductosComponent implements OnInit, OnDestroy {
   }
 
   protected limpiarFiltros(): void {
-    this.filterForm.reset({ nombre: '', codigo: '', descripcion: '', precio_min: null, precio_max: null, marca_id: null, etiquetas: [] });
+    this.filterForm.reset({
+      nombre: '',
+      codigo: '',
+      descripcion: '',
+      categoria_id: null,
+      marca_id: null,
+      etiquetas: [],
+    });
     this.buscar();
   }
 
   protected openCreateDialog(): void {
     this.editingProductoId.set(null);
     this.productoEnEdicion.set(null);
-    this.productoForm.reset({ nombre: '', codigo: '', descripcion: '', precio: null, marca_id: null, etiquetas: [] });
+    this.productoForm.reset({ nombre: '', codigo: '', descripcion: '', precio: null, categoria_id: null, marca_id: null, etiquetas: [] });
     this.limpiarPendientes();
     this.dialogVisible.set(true);
   }
@@ -556,6 +600,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
       codigo:      producto.codigo ?? '',
       descripcion: producto.descripcion ?? '',
       precio:      producto.precio,
+      categoria_id: producto.categoria_id,
       marca_id:    producto.marca_id,
       etiquetas:   producto.etiquetas.map((e) => e.id),
     });
@@ -576,7 +621,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
     this.dialogVisible.set(false);
     this.editingProductoId.set(null);
     this.productoEnEdicion.set(null);
-    this.productoForm.reset({ nombre: '', codigo: '', descripcion: '', precio: null, marca_id: null, etiquetas: [] });
+    this.productoForm.reset({ nombre: '', codigo: '', descripcion: '', precio: null, categoria_id: null, marca_id: null, etiquetas: [] });
     this.limpiarPendientes();
   }
 
@@ -591,6 +636,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
       nombre:   value.nombre.trim(),
       codigo:   value.codigo.trim() || undefined,
       precio:   value.precio ?? 0,
+      categoria_id: value.categoria_id ?? 0,
       marca_id: value.marca_id ?? 0,
       etiquetas: value.etiquetas,
     };
@@ -747,7 +793,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
     return `Gs. ${this.precioFormatter.format(precio)}`;
   }
 
-  protected showFieldError(controlName: 'nombre' | 'precio' | 'marca_id'): boolean {
+  protected showFieldError(controlName: 'nombre' | 'precio' | 'categoria_id' | 'marca_id'): boolean {
     const control = this.productoForm.controls[controlName];
     return control.invalid && control.touched;
   }
@@ -760,8 +806,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
       ...(f.nombre?.trim()       && { nombre:      f.nombre.trim() }),
       ...(f.codigo?.trim()       && { codigo:      f.codigo.trim() }),
       ...(f.descripcion?.trim()  && { descripcion: f.descripcion.trim() }),
-      ...(f.precio_min != null   && { precio_min:  f.precio_min }),
-      ...(f.precio_max != null   && { precio_max:  f.precio_max }),
+      ...(f.categoria_id != null && { categoria_id: f.categoria_id }),
       ...(f.marca_id   != null   && { marca_id:    f.marca_id }),
       ...(f.etiquetas?.length    && { etiquetas:   f.etiquetas }),
     };

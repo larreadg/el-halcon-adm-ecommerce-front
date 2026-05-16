@@ -12,6 +12,8 @@ export interface Producto {
   precio: number;
   precio_final: number;
   descuento: number;
+  categoria_id: number;
+  categoria_nombre: string;
   marca_id: number;
   marca_nombre: string;
   imagenes: ProductoImagen[];
@@ -27,6 +29,7 @@ export interface ProductoPayload {
   codigo?: string;
   descripcion?: string;
   precio: number;
+  categoria_id: number;
   marca_id: number;
   etiquetas?: number[];
 }
@@ -39,6 +42,7 @@ export interface ProductoFiltros {
   descripcion?: string;
   precio_min?: number;
   precio_max?: number;
+  categoria_id?: number;
   marca_id?: number;
   etiquetas?: number[];
 }

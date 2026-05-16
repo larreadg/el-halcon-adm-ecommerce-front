@@ -128,7 +128,7 @@ import { BannerService } from '../../core/services/banner.service';
         <div class="flex flex-column gap-3">
           <div class="font-medium">
             Imagen
-            <span class="text-400 font-normal text-sm"> · proporción 16:9 · JPG, PNG o WEBP · máx. 5 MB</span>
+            <span class="text-400 font-normal text-sm"> · 2100 × 600 px · JPG, PNG o WEBP · máx. 5 MB</span>
           </div>
 
           @if (imagenPreview() && imagenFile()) {
@@ -162,7 +162,7 @@ import { BannerService } from '../../core/services/banner.service';
             <button type="button" class="upload-dropzone" (click)="fileInput.click()">
               <i class="pi pi-upload text-3xl text-primary"></i>
               <div class="font-medium text-900">Seleccioná una imagen</div>
-              <div class="text-600 text-sm">16:9 · JPG, PNG o WEBP · máx. 5 MB</div>
+              <div class="text-600 text-sm">2100 × 600 px · JPG, PNG o WEBP · máx. 5 MB</div>
             </button>
           }
 
@@ -215,7 +215,7 @@ import { BannerService } from '../../core/services/banner.service';
     `
       .banner-thumb {
         width: 120px;
-        height: 68px;
+        height: 34px;
         object-fit: cover;
         border-radius: 4px;
         display: block;
@@ -223,7 +223,7 @@ import { BannerService } from '../../core/services/banner.service';
 
       .banner-thumb-placeholder {
         width: 120px;
-        height: 68px;
+        height: 34px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -254,7 +254,7 @@ import { BannerService } from '../../core/services/banner.service';
       .imagen-preview {
         width: 100%;
         max-width: 400px;
-        aspect-ratio: 16 / 9;
+        aspect-ratio: 7 / 2;
         object-fit: cover;
         border-radius: 6px;
         display: block;
@@ -409,15 +409,12 @@ export class BannersComponent implements OnInit, OnDestroy {
     const img       = new Image();
 
     img.onload = () => {
-      const ratio    = img.naturalWidth / img.naturalHeight;
-      const expected = 16 / 9;
-
-      if (Math.abs(ratio - expected) / expected > 0.06) {
+      if (img.naturalWidth !== 2100 || img.naturalHeight !== 600) {
         URL.revokeObjectURL(objectUrl);
         this.messageService.add({
           severity: 'warn',
-          summary:  'Proporción incorrecta',
-          detail:   'La imagen debe tener proporción 16:9 (ej: 1280×720, 1920×1080).',
+          summary:  'Dimensiones incorrectas',
+          detail:   `La imagen debe ser de exactamente 2100 × 600 px. La seleccionada mide ${img.naturalWidth} × ${img.naturalHeight} px.`,
         });
         input.value = '';
         return;

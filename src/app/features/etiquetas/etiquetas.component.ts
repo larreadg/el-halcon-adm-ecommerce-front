@@ -52,10 +52,14 @@ import { EtiquetaService } from '../../core/services/etiqueta.service';
             <td>{{ etiqueta.nombre }}</td>
             <td>{{ (etiqueta.modificado_el || etiqueta.creado_el) | date: 'short' }}</td>
             <td>
-              <div class="flex gap-2">
-                <button pButton type="button" icon="pi pi-pencil" severity="secondary" [text]="true" (click)="openEditDialog(etiqueta)"></button>
-                <button pButton type="button" icon="pi pi-trash" severity="danger" [text]="true" (click)="confirmDelete(etiqueta)"></button>
-              </div>
+              @if (isProtectedEtiqueta(etiqueta)) {
+                <span class="text-500 text-sm font-medium">Protegida</span>
+              } @else {
+                <div class="flex gap-2">
+                  <button pButton type="button" icon="pi pi-pencil" severity="secondary" [text]="true" (click)="openEditDialog(etiqueta)"></button>
+                  <button pButton type="button" icon="pi pi-trash" severity="danger" [text]="true" (click)="confirmDelete(etiqueta)"></button>
+                </div>
+              }
             </td>
           </tr>
         </ng-template>
@@ -93,6 +97,8 @@ import { EtiquetaService } from '../../core/services/etiqueta.service';
   `,
 })
 export class EtiquetasComponent implements OnInit {
+  private static readonly PROTECTED_NAMES = new Set(['destacados']);
+
   private readonly fb = inject(FormBuilder);
   private readonly etiquetaService = inject(EtiquetaService);
   private readonly messageService = inject(MessageService);
@@ -118,6 +124,11 @@ export class EtiquetasComponent implements OnInit {
   }
 
   protected openEditDialog(etiqueta: Etiqueta): void {
+    if (this.isProtectedEtiqueta(etiqueta)) {
+      this.showProtectedEtiquetaMessage();
+      return;
+    }
+
     this.editingEtiquetaId.set(etiqueta.id);
     this.etiquetaForm.reset({ nombre: etiqueta.nombre });
     this.dialogVisible.set(true);
@@ -136,6 +147,12 @@ export class EtiquetasComponent implements OnInit {
   protected save(): void {
     if (this.etiquetaForm.invalid) {
       this.etiquetaForm.markAllAsTouched();
+      return;
+    }
+
+    const etiquetaEnEdicion = this.findEditingEtiqueta();
+    if (etiquetaEnEdicion && this.isProtectedEtiqueta(etiquetaEnEdicion)) {
+      this.showProtectedEtiquetaMessage();
       return;
     }
 
@@ -173,6 +190,11 @@ export class EtiquetasComponent implements OnInit {
   }
 
   protected confirmDelete(etiqueta: Etiqueta): void {
+    if (this.isProtectedEtiqueta(etiqueta)) {
+      this.showProtectedEtiquetaMessage();
+      return;
+    }
+
     this.confirmationService.confirm({
       header: 'Eliminar etiqueta',
       message: `Se eliminará la etiqueta "${etiqueta.nombre}".`,
@@ -207,6 +229,10 @@ export class EtiquetasComponent implements OnInit {
     return control.invalid && control.touched;
   }
 
+  protected isProtectedEtiqueta(etiqueta: Etiqueta): boolean {
+    return EtiquetasComponent.PROTECTED_NAMES.has(this.normalizeEtiquetaName(etiqueta.nombre));
+  }
+
   private loadEtiquetas(): void {
     this.loading.set(true);
     this.etiquetaService
@@ -225,5 +251,22 @@ export class EtiquetasComponent implements OnInit {
           });
         },
       });
+  }
+
+  private findEditingEtiqueta(): Etiqueta | undefined {
+    const editingId = this.editingEtiquetaId();
+    return this.etiquetas().find((etiqueta) => etiqueta.id === editingId);
+  }
+
+  private normalizeEtiquetaName(nombre: string): string {
+    return nombre.trim().toLocaleLowerCase();
+  }
+
+  private showProtectedEtiquetaMessage(): void {
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Etiqueta protegida',
+      detail: 'La etiqueta "Destacados" no se puede editar ni eliminar.',
+    });
   }
 }
