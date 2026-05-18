@@ -54,6 +54,12 @@ export class ProductoService {
     return this.http.delete<ApiResponse<null>>(`${this.baseUrl}/${id}`).pipe(map(() => void 0));
   }
 
+  toggleActivo(id: number): Observable<Producto> {
+    return this.http
+      .patch<ApiResponse<Producto>>(`${this.baseUrl}/${id}/activo`, null)
+      .pipe(map((r) => requireData(r)));
+  }
+
   uploadImagen(id: number, file: File): Observable<Producto> {
     const formData = new FormData();
     formData.append('imagen', file);

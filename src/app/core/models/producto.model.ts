@@ -12,6 +12,7 @@ export interface Producto {
   precio: number;
   precio_final: number;
   descuento: number;
+  activo: number;
   categoria_id: number;
   categoria_nombre: string;
   marca_id: number;

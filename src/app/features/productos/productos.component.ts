@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, forkJoin, Observable, of, switchMap } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToolbarModule } from 'primeng/toolbar';
 
@@ -30,6 +31,7 @@ import { ProductoService } from '../../core/services/producto.service';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     ReactiveFormsModule,
     ToolbarModule,
     TableModule,
@@ -41,6 +43,7 @@ import { ProductoService } from '../../core/services/producto.service';
     SelectModule,
     MultiSelectModule,
     TagModule,
+    ToggleSwitchModule,
     TooltipModule,
   ],
   template: `
@@ -138,6 +141,7 @@ import { ProductoService } from '../../core/services/producto.service';
         <ng-template pTemplate="header">
           <tr>
             <th style="width: 10rem;">Acciones</th>
+            <th style="width: 8rem;">Activo</th>
             <th style="width: 24rem;">Producto</th>
             <th style="width: 24rem;">Descripción</th>
             <th style="width: 14rem;">Precio</th>
@@ -147,7 +151,7 @@ import { ProductoService } from '../../core/services/producto.service';
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-producto>
-          <tr>
+          <tr [class.producto-inactivo]="!producto.activo">
             <td style="width: 10rem;">
               <div class="flex gap-2">
                 <button
@@ -171,6 +175,15 @@ import { ProductoService } from '../../core/services/producto.service';
                   (click)="confirmDelete(producto)"
                 ></button>
               </div>
+            </td>
+            <td style="width: 8rem;">
+              <p-toggleswitch
+                [ngModel]="!!producto.activo"
+                [disabled]="togglingId() === producto.id"
+                (onChange)="toggleActivo(producto)"
+                pTooltip="{{ producto.activo ? 'Desactivar' : 'Activar' }}"
+                tooltipPosition="top"
+              ></p-toggleswitch>
             </td>
             <td style="width: 24rem;">
               <div class="flex align-items-center gap-4">
@@ -217,7 +230,7 @@ import { ProductoService } from '../../core/services/producto.service';
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="7" class="text-center py-5 text-600">No hay productos que coincidan con los filtros.</td>
+            <td colspan="8" class="text-center py-5 text-600">No hay productos que coincidan con los filtros.</td>
           </tr>
         </ng-template>
       </p-table>
@@ -394,6 +407,15 @@ import { ProductoService } from '../../core/services/producto.service';
   `,
   styles: [
     `
+      .producto-inactivo td {
+        opacity: 0.45;
+      }
+
+      .producto-inactivo td:first-child,
+      .producto-inactivo td:nth-child(2) {
+        opacity: 1;
+      }
+
       .descripcion-textarea {
         resize: vertical;
       }
@@ -509,6 +531,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
   protected readonly pendingFiles = signal<File[]>([]);
   protected readonly pendingPreviews = signal<string[]>([]);
   protected readonly deletingImagenId = signal<number | null>(null);
+  protected readonly togglingId = signal<number | null>(null);
 
   protected readonly filterForm = this.fb.group({
     nombre:      [''],
@@ -684,6 +707,32 @@ export class ProductosComponent implements OnInit, OnDestroy {
             severity: 'error',
             summary: 'Error',
             detail: 'No fue posible guardar el producto.',
+          });
+        },
+      });
+  }
+
+  protected toggleActivo(producto: Producto): void {
+    if (this.togglingId()) return;
+    this.togglingId.set(producto.id);
+    this.productoService
+      .toggleActivo(producto.id)
+      .pipe(finalize(() => this.togglingId.set(null)))
+      .subscribe({
+        next: (actualizado) => {
+          this.actualizarProductoLocal(actualizado);
+          const estado = actualizado.activo ? 'activado' : 'desactivado';
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Estado actualizado',
+            detail: `El producto fue ${estado}.`,
+          });
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'No fue posible cambiar el estado del producto.',
           });
         },
       });
