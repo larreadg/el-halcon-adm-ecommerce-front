@@ -72,7 +72,6 @@ interface NavigationItem {
 
       .sidebar {
         width: 100%;
-        border-top: 4px solid #d8572a;
       }
 
       .brand-block {

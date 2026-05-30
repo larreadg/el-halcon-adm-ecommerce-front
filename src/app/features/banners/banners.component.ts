@@ -128,7 +128,7 @@ import { BannerService } from '../../core/services/banner.service';
         <div class="flex flex-column gap-3">
           <div class="font-medium">
             Imagen
-            <span class="text-400 font-normal text-sm"> · 2100 × 600 px · JPG, PNG o WEBP · máx. 5 MB</span>
+            <span class="text-400 font-normal text-sm"> · 1920 × 600 px · JPG, PNG o WEBP · máx. 5 MB</span>
           </div>
 
           @if (imagenPreview() && imagenFile()) {
@@ -162,7 +162,7 @@ import { BannerService } from '../../core/services/banner.service';
             <button type="button" class="upload-dropzone" (click)="fileInput.click()">
               <i class="pi pi-upload text-3xl text-primary"></i>
               <div class="font-medium text-900">Seleccioná una imagen</div>
-              <div class="text-600 text-sm">2100 × 600 px · JPG, PNG o WEBP · máx. 5 MB</div>
+              <div class="text-600 text-sm">1920 × 600 px · JPG, PNG o WEBP · máx. 5 MB</div>
             </button>
           }
 
@@ -172,6 +172,45 @@ import { BannerService } from '../../core/services/banner.service';
             hidden
             accept="image/jpeg,image/png,image/webp"
             (change)="onImagenSelected($event, fileInput)"
+          />
+        </div>
+
+        <div class="flex flex-column gap-3">
+          <div class="font-medium">
+            Imagen móvil
+            <span class="text-400 font-normal text-sm"> · 750 × 500 px · JPG, PNG o WEBP · máx. 5 MB</span>
+          </div>
+
+          @if (imagenMobilePreview() && imagenMobileFile()) {
+            <div class="flex flex-column align-items-center gap-3">
+              <img [src]="imagenMobilePreview()!" alt="Preview móvil" class="imagen-mobile-preview" />
+              <div class="text-700 text-sm">{{ imagenMobileFile()!.name }}</div>
+              <div class="flex justify-content-center gap-2 flex-wrap">
+                <button pButton type="button" label="Cambiar imagen" icon="pi pi-upload" severity="secondary" (click)="fileInputMobile.click()"></button>
+                <button pButton type="button" label="Cancelar" severity="secondary" [text]="true" (click)="cancelarSeleccionImagenMobile(fileInputMobile)"></button>
+              </div>
+            </div>
+          } @else if (bannerEnEdicion()?.imagen_mobile) {
+            <div class="flex flex-column align-items-center gap-3">
+              <img [src]="imagenUrl(bannerEnEdicion()!.imagen_mobile!)" [alt]="bannerEnEdicion()!.nombre" class="imagen-mobile-preview" />
+              <div class="flex justify-content-center gap-2 flex-wrap">
+                <button pButton type="button" label="Cambiar imagen" icon="pi pi-upload" severity="secondary" (click)="fileInputMobile.click()"></button>
+              </div>
+            </div>
+          } @else {
+            <button type="button" class="upload-dropzone" (click)="fileInputMobile.click()">
+              <i class="pi pi-upload text-3xl text-primary"></i>
+              <div class="font-medium text-900">Seleccioná una imagen móvil</div>
+              <div class="text-600 text-sm">750 × 500 px · JPG, PNG o WEBP · máx. 5 MB</div>
+            </button>
+          }
+
+          <input
+            #fileInputMobile
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onImagenMobileSelected($event, fileInputMobile)"
           />
         </div>
 
@@ -259,6 +298,15 @@ import { BannerService } from '../../core/services/banner.service';
         border-radius: 6px;
         display: block;
       }
+
+      .imagen-mobile-preview {
+        width: 100%;
+        max-width: 300px;
+        aspect-ratio: 3 / 2;
+        object-fit: cover;
+        border-radius: 6px;
+        display: block;
+      }
     `,
   ],
 })
@@ -278,6 +326,8 @@ export class BannersComponent implements OnInit, OnDestroy {
   protected readonly bannerEnEdicion = signal<Banner | null>(null);
   protected readonly imagenPreview = signal<string | null>(null);
   protected readonly imagenFile = signal<File | null>(null);
+  protected readonly imagenMobilePreview = signal<string | null>(null);
+  protected readonly imagenMobileFile = signal<File | null>(null);
 
   protected readonly bannerForm = this.fb.group({
     nombre:      ['', Validators.required],
@@ -349,7 +399,11 @@ export class BannersComponent implements OnInit, OnDestroy {
 
     const isNew = !this.editingBannerId();
     if (isNew && !this.imagenFile()) {
-      this.messageService.add({ severity: 'warn', summary: 'Imagen requerida', detail: 'Seleccioná una imagen para el banner.' });
+      this.messageService.add({ severity: 'warn', summary: 'Imagen requerida', detail: 'Seleccioná la imagen de escritorio del banner (1920 × 600 px).' });
+      return;
+    }
+    if (isNew && !this.imagenMobileFile()) {
+      this.messageService.add({ severity: 'warn', summary: 'Imagen móvil requerida', detail: 'Seleccioná la imagen móvil del banner (750 × 500 px).' });
       return;
     }
 
@@ -365,7 +419,8 @@ export class BannersComponent implements OnInit, OnDestroy {
       descripcion: raw.descripcion?.trim() || null,
       fecha_desde: this.formatDate(raw.fecha_desde!),
       fecha_hasta: this.formatDate(raw.fecha_hasta!),
-      imagen:      this.imagenFile(),
+      imagen:        this.imagenFile(),
+      imagen_mobile: this.imagenMobileFile(),
     };
 
     this.saving.set(true);
@@ -409,12 +464,12 @@ export class BannersComponent implements OnInit, OnDestroy {
     const img       = new Image();
 
     img.onload = () => {
-      if (img.naturalWidth !== 2100 || img.naturalHeight !== 600) {
+      if (img.naturalWidth !== 1920 || img.naturalHeight !== 600) {
         URL.revokeObjectURL(objectUrl);
         this.messageService.add({
           severity: 'warn',
           summary:  'Dimensiones incorrectas',
-          detail:   `La imagen debe ser de exactamente 2100 × 600 px. La seleccionada mide ${img.naturalWidth} × ${img.naturalHeight} px.`,
+          detail:   `La imagen debe ser de exactamente 1920 × 600 px. La seleccionada mide ${img.naturalWidth} × ${img.naturalHeight} px.`,
         });
         input.value = '';
         return;
@@ -432,7 +487,59 @@ export class BannersComponent implements OnInit, OnDestroy {
 
   protected cancelarSeleccionImagen(input: HTMLInputElement): void {
     input.value = '';
-    this.limpiarImagenTemporal();
+    const preview = this.imagenPreview();
+    if (preview) URL.revokeObjectURL(preview);
+    this.imagenPreview.set(null);
+    this.imagenFile.set(null);
+  }
+
+  protected cancelarSeleccionImagenMobile(input: HTMLInputElement): void {
+    input.value = '';
+    const preview = this.imagenMobilePreview();
+    if (preview) URL.revokeObjectURL(preview);
+    this.imagenMobilePreview.set(null);
+    this.imagenMobileFile.set(null);
+  }
+
+  protected onImagenMobileSelected(event: Event, input: HTMLInputElement): void {
+    const file = input.files?.[0] ?? null;
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.messageService.add({ severity: 'warn', summary: 'Formato inválido', detail: 'Solo se permiten imágenes JPG, PNG o WEBP.' });
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.messageService.add({ severity: 'warn', summary: 'Archivo demasiado grande', detail: 'La imagen no puede superar los 5 MB.' });
+      input.value = '';
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img       = new Image();
+
+    img.onload = () => {
+      if (img.naturalWidth !== 750 || img.naturalHeight !== 500) {
+        URL.revokeObjectURL(objectUrl);
+        this.messageService.add({
+          severity: 'warn',
+          summary:  'Dimensiones incorrectas',
+          detail:   `La imagen móvil debe ser de exactamente 750 × 500 px. La seleccionada mide ${img.naturalWidth} × ${img.naturalHeight} px.`,
+        });
+        input.value = '';
+        return;
+      }
+
+      this.cancelarSeleccionImagenMobile(input);
+      this.imagenMobileFile.set(file);
+      this.imagenMobilePreview.set(objectUrl);
+      input.value = '';
+    };
+
+    img.onerror = () => URL.revokeObjectURL(objectUrl);
+    img.src     = objectUrl;
   }
 
   protected confirmDeleteImagen(): void {
@@ -524,6 +631,11 @@ export class BannersComponent implements OnInit, OnDestroy {
     if (preview) URL.revokeObjectURL(preview);
     this.imagenPreview.set(null);
     this.imagenFile.set(null);
+
+    const previewMobile = this.imagenMobilePreview();
+    if (previewMobile) URL.revokeObjectURL(previewMobile);
+    this.imagenMobilePreview.set(null);
+    this.imagenMobileFile.set(null);
   }
 
   private formatDate(d: Date): string {

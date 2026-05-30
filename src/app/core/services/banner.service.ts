@@ -37,7 +37,8 @@ export class BannerService {
     if (payload.descripcion) fd.append('descripcion', payload.descripcion);
     fd.append('fecha_desde', payload.fecha_desde);
     fd.append('fecha_hasta', payload.fecha_hasta);
-    if (payload.imagen) fd.append('imagen', payload.imagen);
+    if (payload.imagen)        fd.append('imagen',        payload.imagen);
+    if (payload.imagen_mobile) fd.append('imagen_mobile', payload.imagen_mobile);
     return fd;
   }
 }

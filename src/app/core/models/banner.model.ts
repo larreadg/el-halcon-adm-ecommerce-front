@@ -3,6 +3,7 @@ export interface Banner {
   nombre: string;
   descripcion: string | null;
   imagen: string | null;
+  imagen_mobile: string | null;
   fecha_desde: string;
   fecha_hasta: string;
   creado_por: number | null;
@@ -17,4 +18,5 @@ export interface BannerPayload {
   fecha_desde: string;
   fecha_hasta: string;
   imagen?: File | null;
+  imagen_mobile?: File | null;
 }
